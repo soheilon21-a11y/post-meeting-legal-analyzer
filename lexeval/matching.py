@@ -16,6 +16,7 @@ from lexeval.normalization import normalize_quote
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
+    from lexeval.enums import ClaimKind
     from lexeval.schema import Case
     from lexeval.schema import EvidenceRef
     from lexeval.schema import GoldClaim
@@ -28,8 +29,15 @@ def _candidate_texts(claim: GoldClaim) -> tuple[str, ...]:
 def match_claim(
     predicted_text: str,
     claims: Sequence[GoldClaim],
+    *,
+    kind: ClaimKind | None = None,
 ) -> GoldClaim | None:
     """Match a predicted claim (title + description) to a golden claim.
+
+    Matching is *kind-aware*: when ``kind`` is supplied, only golden claims of
+    the same kind (risk / obligation / action_item) are considered, so a
+    predicted action item cannot match a golden risk or obligation merely
+    through lexical containment.  Pass ``kind=None`` for kind-agnostic matching.
 
     A predicted claim matches when its normalized text and the normalized
     golden ``text`` or an alias overlap.  Matches are ranked by strength:
@@ -51,6 +59,8 @@ def match_claim(
     best_key: tuple[int, int, int] | None = None
     best_claim: GoldClaim | None = None
     for order, claim in enumerate(claims):
+        if kind is not None and claim.kind != kind:
+            continue
         for text in _candidate_texts(claim):
             norm = normalize_claim(text)
             if not norm:

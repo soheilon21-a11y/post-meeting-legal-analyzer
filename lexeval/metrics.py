@@ -61,9 +61,13 @@ def recall_at_k(
 ) -> float | None:
     """Compute Recall@k from one ranked list.
 
-    A hit covers a golden reference when its ``source_id`` matches and the
-    normalized reference quote is a contiguous substring of the hit quote (so
-    a retrieved chunk larger than the exact quote still counts).  Each
+    The denominator is the number of unique relevant evidence references
+    (``source_id`` + normalized quote); the numerator is how many of them are
+    covered by the first ``k`` hits.  A hit covers a golden reference when its
+    ``source_id`` matches and the normalized reference quote is a contiguous
+    substring of the hit quote (so a retrieved chunk larger than the exact
+    quote still counts).  A single hit may cover several references (e.g. one
+    transcript chunk containing two relevant transcript quotes).  Each
     reference is counted at most once.
 
     Returns ``None`` when there is no relevant evidence (zero denominator).
@@ -78,7 +82,6 @@ def recall_at_k(
             if key in remaining and hit.source_id == ref.source_id and _quote_in(ref.quote, hit.quote):
                 remaining.discard(key)
                 covered += 1
-                break
     return covered / len(relevant)
 
 
@@ -179,7 +182,9 @@ def evaluate_claim(
        were supported).
     5. ``missing_evidence``          -- the claim cites nothing.
     """
-    matched = match_claim(f"{predicted.title}. {predicted.description}", case.claims)
+    matched = match_claim(
+        f"{predicted.title}. {predicted.description}", case.claims, kind=predicted.kind
+    )
     citations = tuple(
         evaluate_citation(ev, case, matched, fallback_quote=fallback_quote)
         for ev in predicted.evidence

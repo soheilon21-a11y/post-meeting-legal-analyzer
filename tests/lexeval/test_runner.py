@@ -106,9 +106,9 @@ async def test_generation_cache_hit(dataset, case_by_id) -> None:
 
 async def test_recall_derived_from_single_top10(dataset, case_by_id) -> None:
     hits = (
-        _vh("c1", "contract", "The supplier's total liability is limited to direct damages.", 0.9),
-        _vh("c2", "transcript", "we should flag that as a risk", 0.8),
-        _vh("c3", "transcript", "the client cannot recover consequential losses", 0.7),
+        _vh("c1", "licence", "permits a maximum of 50 concurrent users", 0.9),
+        _vh("c2", "transcript", "allows 50 concurrent users", 0.8),
+        _vh("c3", "transcript", "we should verify", 0.7),
     )
     harness, _ = make_harness(dataset, generation=FakeGeneration(), index_hits=hits)
     record = await harness.run_case(case_by_id("karnam-en-001"))

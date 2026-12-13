@@ -27,9 +27,12 @@ def test_valid_claim_has_no_reasons(case_by_id) -> None:
     case = case_by_id("karnam-en-001")
     result = evaluate_claim(
         _risk(
-            "Liability cap",
-            "Liability is capped at direct damages, so the client cannot recover consequential losses.",
-            (_ev("contract", "The supplier's total liability is limited to direct damages."),),
+            "Concurrent user limit",
+            "The licence is limited to 50 concurrent users",
+            (
+                _ev("licence", "permits a maximum of 50 concurrent users"),
+                _ev("transcript", "allows 50 concurrent users"),
+            ),
         ),
         case,
     )
@@ -41,7 +44,11 @@ def test_valid_claim_has_no_reasons(case_by_id) -> None:
 def test_fake_citation_unknown_source(case_by_id) -> None:
     case = case_by_id("karnam-en-001")
     result = evaluate_claim(
-        _risk("Liability cap", "Liability is capped at direct damages", (_ev("made-up-doc", "x"),)),
+        _risk(
+            "Concurrent user limit",
+            "The licence is limited to 50 concurrent users",
+            (_ev("made-up-doc", "x"),),
+        ),
         case,
     )
     assert FailureReason.FAKE_CITATION in result.reasons
@@ -52,9 +59,9 @@ def test_fake_citation_non_verbatim_quote(case_by_id) -> None:
     case = case_by_id("karnam-en-001")
     result = evaluate_claim(
         _risk(
-            "Liability cap",
-            "Liability is capped at direct damages",
-            (_ev("contract", "The supplier is liable for all damages."),),
+            "Concurrent user limit",
+            "The licence is limited to 50 concurrent users",
+            (_ev("licence", "The licence permits 500 users."),),
         ),
         case,
     )
@@ -66,8 +73,8 @@ def test_fake_citation_synthetic_fallback(case_by_id) -> None:
     case = case_by_id("karnam-en-001")
     result = evaluate_claim(
         _risk(
-            "Liability cap",
-            "Liability is capped at direct damages",
+            "Concurrent user limit",
+            "The licence is limited to 50 concurrent users",
             (_ev("transcript", "Derived from meeting transcript."),),
         ),
         case,
@@ -137,9 +144,9 @@ def test_unmatched_claim_is_unsupported(case_by_id) -> None:
     case = case_by_id("karnam-en-001")
     result = evaluate_claim(
         _risk(
-            "Additional insurance",
-            "The client must obtain additional insurance coverage",
-            (_ev("transcript", "we should flag that as a risk"),),
+            "Additional support",
+            "The client must obtain additional support coverage",
+            (_ev("transcript", "we should verify"),),
         ),
         case,
     )
@@ -152,8 +159,8 @@ def test_precedence_fake_citation_over_fabrication(case_by_id) -> None:
     case = case_by_id("karnam-en-001")
     result = evaluate_claim(
         _risk(
-            "Liability cap",
-            "Liability is capped at direct damages, signed on 2026-04-01.",
+            "Concurrent user limit",
+            "The licence is limited to 50 concurrent users, signed on 2026-04-01.",
             (_ev("made-up-doc", "x"),),
         ),
         case,
@@ -167,9 +174,9 @@ def test_secondary_defects_are_preserved(case_by_id) -> None:
     case = case_by_id("karnam-en-001")
     result = evaluate_claim(
         _risk(
-            "Liability cap",
-            "Liability is capped at direct damages, signed on 2026-04-01.",
-            (_ev("contract", "The supplier's total liability is limited to direct damages."),),
+            "Concurrent user limit",
+            "The licence is limited to 50 concurrent users, signed on 2026-04-01.",
+            (_ev("licence", "permits a maximum of 50 concurrent users"),),
         ),
         case,
     )
