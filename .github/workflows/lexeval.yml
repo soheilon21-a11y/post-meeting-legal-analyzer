@@ -1,0 +1,43 @@
+name: LexEval CI
+
+# Offline replay regression for the KARNAM LexEval benchmark.  This is a
+# deterministic, dependency-free check: the replay/gate path is stdlib-only, so
+# no Ollama, Qdrant, model/HuggingFace downloads or secrets are required.
+#
+# This workflow does NOT measure fresh live-model quality and must never be
+# confused with a live evaluation.
+
+on:
+  pull_request:
+  push:
+    branches-ignore:
+      - main
+
+jobs:
+  replay-regression:
+    name: replay-regression
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # One command runs dataset validation, replay evaluation, reporting and the
+      # quality gate, reusing a single replay result for all four.  Exits nonzero
+      # when the gate fails (regression or malformed baseline/result).
+      - name: Replay regression (validate, evaluate, gate)
+        run: python -m evals.karnam.cli --mode replay --gate --output out/
+
+      - name: Write report to step summary
+        run: cat out/report.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload replay artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lexeval-replay
+          path: out/
+          retention-days: 14

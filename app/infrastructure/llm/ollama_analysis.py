@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+from dataclasses import dataclass
 from datetime import date
 from datetime import datetime
 from typing import Any
@@ -15,6 +16,19 @@ from app.application.dtos.internal.analysis_generation import GeneratedRisk
 from app.application.exceptions.processing import ProcessingError
 from app.application.ports.llm_generation import AnalysisGenerationPort
 from app.core.config import get_settings
+
+
+@dataclass(frozen=True, slots=True)
+class OllamaRawResponse:
+    """Raw model response before parsing, plus token/timing telemetry.
+
+    ``usage`` holds the Ollama ``prompt_eval_count`` / ``eval_count`` and
+    ``*_duration`` fields when the server reports them; it is empty for fake or
+    older clients that do not return them.
+    """
+
+    content: str
+    usage: dict[str, int | float]
 
 
 class OllamaAnalysisGeneration(AnalysisGenerationPort):
@@ -31,21 +45,45 @@ class OllamaAnalysisGeneration(AnalysisGenerationPort):
         self._client: Any | None = None
 
     async def generate(self, request: AnalysisGenerationInput) -> AnalysisGenerationResult:
+        raw = await self.chat_raw(self._build_prompt(request))
+        allowed_source_ids = {"transcript"} | {
+            e.source_id for e in request.evidence if e.source_id
+        }
+        return self._parse_result(raw.content, allowed_source_ids)
+
+    async def chat_raw(
+        self,
+        prompt: str,
+        *,
+        options: dict[str, Any] | None = None,
+    ) -> OllamaRawResponse:
+        """Send *prompt* to Ollama and return the raw response + telemetry.
+
+        This is the lowest-level call used by ``generate`` and by the LexEval
+        live runner.  It never parses, filters or repairs the output, so the
+        runner can score raw content before permissive production parsing.
+
+        Raises :class:`ProcessingError` for infrastructure failures (the ollama
+        package is missing, the chat call fails, or the server returns empty
+        content).  It does *not* raise for malformed or invalid JSON — that is
+        a model-quality result, not an infrastructure error.
+        """
         try:
             import ollama
         except ImportError as exc:
             raise ProcessingError("analysis_generation", "ollama package is not installed") from exc
 
         client = self._client or ollama.Client(host=self._base_url, timeout=self._timeout)
-        prompt = self._build_prompt(request)
+        kwargs: dict[str, Any] = {
+            "model": self._model_name,
+            "messages": [{"role": "user", "content": prompt}],
+            "format": "json",
+        }
+        if options:
+            kwargs["options"] = options
 
         try:
-            response = await asyncio.to_thread(
-                client.chat,
-                model=self._model_name,
-                messages=[{"role": "user", "content": prompt}],
-                format="json",
-            )
+            response = await asyncio.to_thread(client.chat, **kwargs)
         except Exception as exc:
             raise ProcessingError(
                 "analysis_generation",
@@ -59,10 +97,23 @@ class OllamaAnalysisGeneration(AnalysisGenerationPort):
                 "Ollama returned empty content",
             )
 
-        allowed_source_ids = {"transcript"} | {
-            e.source_id for e in request.evidence if e.source_id
-        }
-        return self._parse_result(content, allowed_source_ids)
+        usage_keys = (
+            "prompt_eval_count",
+            "eval_count",
+            "prompt_eval_duration",
+            "eval_duration",
+            "total_duration",
+        )
+        usage: dict[str, int | float] = {}
+        for key in usage_keys:
+            value = response.get(key)
+            if value is not None:
+                usage[key] = value
+        return OllamaRawResponse(content=content, usage=usage)
+
+    def build_prompt(self, request: AnalysisGenerationInput) -> str:
+        """Public prompt builder, byte-for-byte identical to the production prompt."""
+        return self._build_prompt(request)
 
     def _build_prompt(self, request: AnalysisGenerationInput) -> str:
         evidence_text = ""
