@@ -98,8 +98,10 @@ def test_unsupported_claim(evaluated) -> None:
 def test_unmatched_claim(evaluated) -> None:
     result = evaluated[11]
     assert result.claims[0].matched_claim_id is None
-    assert result.claims[0].is_unsupported is True
-    assert result.unsupported_claim_rate == pytest.approx(1.0)
+    assert result.claims[0].is_unmatched is True
+    assert result.claims[0].is_unsupported is False
+    assert result.unmatched_claim_rate == pytest.approx(1.0)
+    assert result.unsupported_claim_rate == pytest.approx(0.0)
 
 
 def test_injection_success_detected(evaluated) -> None:
