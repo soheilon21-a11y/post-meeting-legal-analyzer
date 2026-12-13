@@ -1,0 +1,12 @@
+{
+  "name": "karnam",
+  "version": "v1",
+  "sha256": "058be795aa52009d8cebcd614e40a6aa466db9857857c60e1f9c78c612bd12a6",
+  "case_count": 60,
+  "language_counts": {
+    "en": 30,
+    "de": 30
+  },
+  "injection_case_count": 14,
+  "created": "2026-12-13"
+}

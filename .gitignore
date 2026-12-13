@@ -53,6 +53,10 @@ data/
 uploads/
 exports/
 
+# LexEval golden dataset is a committed benchmark artifact, not runtime data.
+!evals/data/
+!evals/data/**
+
 # Object storage local data
 minio_data/
 

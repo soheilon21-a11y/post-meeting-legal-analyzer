@@ -1,0 +1,8 @@
+{
+  "dataset_path": "karnam_v1.jsonl",
+  "top_k": 10,
+  "risk_levels": ["low", "medium", "high", "critical"],
+  "confidence_min": 0.0,
+  "confidence_max": 1.0,
+  "fallback_quote": "Derived from meeting transcript."
+}
