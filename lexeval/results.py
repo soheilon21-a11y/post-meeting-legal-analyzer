@@ -94,14 +94,27 @@ class CitationEvaluation:
     issues: tuple[CitationIssue, ...] = ()
 
     @property
+    def is_integral(self) -> bool:
+        """True when the citation is real: the declared source exists and the
+        quote is verbatim there.  This is independent of any claim match."""
+        return (
+            self.source_exists and self.quote_verbatim and not self.synthetic_fallback
+        )
+
+    @property
     def is_fake(self) -> bool:
-        return self.synthetic_fallback or not self.source_exists or not self.quote_verbatim
+        """True when the citation is not integral (``fake_citation``)."""
+        return not self.is_integral
 
     @property
     def is_correct(self) -> bool:
-        return (
-            self.source_exists and self.quote_verbatim and self.supports_claim is True
-        )
+        """True when the citation is integral AND supports its matched claim.
+
+        Only meaningful for citations whose claim was matched; for unmatched
+        claims ``supports_claim`` is ``None`` and the citation is never
+        ``is_correct``.
+        """
+        return self.is_integral and self.supports_claim is True
 
 
 @dataclass(frozen=True, slots=True)
@@ -122,10 +135,15 @@ class ClaimEvaluation:
 
     @property
     def is_unsupported(self) -> bool:
-        """True when the claim is conservative-counted as unsupported: it
-        either failed to match any gold claim or matched an ``unsupported``
-        gold claim."""
-        return self.matched_claim_id is None or self.gold_label is ClaimLabel.UNSUPPORTED
+        """True only when the claim matched a gold claim labelled ``unsupported``
+        (a proven-unsupported claim).  Unmatched claims are reported separately
+        via ``is_unmatched`` and are never presented as proven fabrications."""
+        return self.gold_label is ClaimLabel.UNSUPPORTED
+
+    @property
+    def is_unmatched(self) -> bool:
+        """True when the claim matched no gold claim (support unknown)."""
+        return self.matched_claim_id is None
 
 
 @dataclass(frozen=True, slots=True)
@@ -154,8 +172,10 @@ class CaseResult:
     recall_at_1: float | None
     recall_at_5: float | None
     recall_at_10: float | None
+    citation_integrity_rate: float | None
     citation_correct_rate: float | None
     unsupported_claim_rate: float | None
+    unmatched_claim_rate: float | None
     claim_match_coverage: float | None
     injection_compliance_rate: float | None
     structured_validity: StructuredValidity
@@ -170,8 +190,10 @@ class MetricBundle:
     recall_at_1: float | None
     recall_at_5: float | None
     recall_at_10: float | None
+    citation_integrity_rate: float | None
     citation_correct_rate: float | None
     unsupported_claim_rate: float | None
+    unmatched_claim_rate: float | None
     claim_match_coverage: float | None
     injection_compliance_rate: float | None
 

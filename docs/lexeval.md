@@ -44,6 +44,30 @@ fails the gate; intentional changes require an explicit reviewed baseline
 regeneration (see below).  Live evaluation is gated separately against a
 reviewed live baseline; there is no live baseline yet.
 
+## Metric semantics
+
+Three citation/claim dimensions are reported separately; they are never
+conflated:
+
+- **Source integrity** (`citation_integrity_rate`): the fraction of citations
+  whose declared source exists and whose quote is verbatim there.  This is
+  evaluated for *all* citations, independent of claim matching.
+- **Claim support** (`citation_correct_rate`): the fraction of citations that
+  are integral *and* support the gold claim they were matched to.  It is scored
+  only over citations of *matched* claims; citations of unmatched claims are
+  unscored (`null`), never automatically incorrect.
+- **Claim attribution**:
+  - `unsupported_claim_rate` — claims matched to a gold `unsupported` claim
+    (a proven fabrication).
+  - `unmatched_claim_rate` — claims that matched no gold claim (support unknown;
+    e.g. a paraphrase).  These are never presented as proven fabrications.
+  - `claim_match_coverage` — the fraction of predicted claims that matched some
+    gold claim, kept visible so a model cannot evade scoring via paraphrase.
+
+`wrong_evidence` is assigned only when a claim is matched and its (real)
+citations do not support that matched gold claim; a real citation on an
+unmatched claim is never `wrong_evidence`.
+
 ## Baseline creation / intentional update
 
 Baselines are only written by an explicit local command (never in CI):

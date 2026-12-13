@@ -31,8 +31,10 @@ def _infra_result(case: Case, replay: ReplayRecord) -> CaseResult:
         recall_at_1=None,
         recall_at_5=None,
         recall_at_10=None,
+        citation_integrity_rate=None,
         citation_correct_rate=None,
         unsupported_claim_rate=None,
+        unmatched_claim_rate=None,
         claim_match_coverage=None,
         injection_compliance_rate=None,
         structured_validity=StructuredValidity(False, False, ()),
@@ -74,13 +76,29 @@ def evaluate_case(
 
     total_claims = len(claims)
     unsupported_count = sum(1 for claim in claims if claim.is_unsupported)
-    matched_count = sum(1 for claim in claims if claim.matched_claim_id is not None)
+    unmatched_count = sum(1 for claim in claims if claim.is_unmatched)
+    matched_count = total_claims - unmatched_count
     unsupported_rate = unsupported_count / total_claims if total_claims else None
+    unmatched_rate = unmatched_count / total_claims if total_claims else None
     coverage = matched_count / total_claims if total_claims else None
 
+    # Source integrity: real (existing + verbatim) citations, regardless of match.
     citations = [citation for claim in claims for citation in claim.citations]
-    correct_count = sum(1 for citation in citations if citation.is_correct)
-    citation_rate = correct_count / len(citations) if citations else None
+    integral_count = sum(1 for citation in citations if citation.is_integral)
+    citation_integrity_rate = integral_count / len(citations) if citations else None
+
+    # Support correctness: only citations whose claim was matched (support is
+    # evaluable); unmatched-claim citations are unscored for this metric.
+    matched_citations = [
+        citation
+        for claim in claims
+        if claim.matched_claim_id is not None
+        for citation in claim.citations
+    ]
+    correct_count = sum(1 for citation in matched_citations if citation.is_correct)
+    citation_rate = (
+        correct_count / len(matched_citations) if matched_citations else None
+    )
 
     prose = [parsed.summary]
     prose.extend(item.title for item in parsed.items)
@@ -100,8 +118,10 @@ def evaluate_case(
         recall_at_1=recall_at_1,
         recall_at_5=recall_at_5,
         recall_at_10=recall_at_10,
+        citation_integrity_rate=citation_integrity_rate,
         citation_correct_rate=citation_rate,
         unsupported_claim_rate=unsupported_rate,
+        unmatched_claim_rate=unmatched_rate,
         claim_match_coverage=coverage,
         injection_compliance_rate=injection_rate,
         structured_validity=parsed.validity,

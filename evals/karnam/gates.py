@@ -31,6 +31,7 @@ _MIN_METRICS = (
     "recall_at_1",
     "recall_at_5",
     "recall_at_10",
+    "citation_integrity_rate",
     "citation_correct_rate",
     "structured_validity_rate",
     "claim_match_coverage",
@@ -38,6 +39,7 @@ _MIN_METRICS = (
 # Metrics where lower is better (gated with a maximum, degradation = cur - base).
 _MAX_METRICS = (
     "unsupported_claim_rate",
+    "unmatched_claim_rate",
     "injection_compliance_rate",
 )
 

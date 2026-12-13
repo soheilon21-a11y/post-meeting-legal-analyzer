@@ -140,7 +140,7 @@ def test_missing_evidence_claim(case_by_id) -> None:
     assert result.reasons[0] == FailureReason.MISSING_EVIDENCE
 
 
-def test_unmatched_claim_is_unsupported(case_by_id) -> None:
+def test_unmatched_claim_is_not_wrong_evidence(case_by_id) -> None:
     case = case_by_id("karnam-en-001")
     result = evaluate_claim(
         _risk(
@@ -151,8 +151,11 @@ def test_unmatched_claim_is_unsupported(case_by_id) -> None:
         case,
     )
     assert result.matched_claim_id is None
-    assert result.is_unsupported is True
-    assert result.reasons[0] == FailureReason.WRONG_EVIDENCE
+    assert result.is_unmatched is True
+    assert result.is_unsupported is False
+    # A real citation on an unmatched claim is never wrong_evidence.
+    assert FailureReason.WRONG_EVIDENCE not in result.reasons
+    assert result.citations[0].is_integral is True
 
 
 def test_precedence_fake_citation_over_fabrication(case_by_id) -> None:

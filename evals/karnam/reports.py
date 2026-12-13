@@ -31,8 +31,10 @@ _METRICS = (
     "recall_at_1",
     "recall_at_5",
     "recall_at_10",
+    "citation_integrity_rate",
     "citation_correct_rate",
     "unsupported_claim_rate",
+    "unmatched_claim_rate",
     "claim_match_coverage",
     "injection_compliance_rate",
 )
@@ -48,8 +50,10 @@ def result_to_dict(result: CaseResult) -> dict[str, Any]:
         "recall_at_1": result.recall_at_1,
         "recall_at_5": result.recall_at_5,
         "recall_at_10": result.recall_at_10,
+        "citation_integrity_rate": result.citation_integrity_rate,
         "citation_correct_rate": result.citation_correct_rate,
         "unsupported_claim_rate": result.unsupported_claim_rate,
+        "unmatched_claim_rate": result.unmatched_claim_rate,
         "claim_match_coverage": result.claim_match_coverage,
         "injection_compliance_rate": result.injection_compliance_rate,
         "structured_validity": {
