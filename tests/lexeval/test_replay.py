@@ -22,7 +22,9 @@ def test_valid_output(evaluated) -> None:
     assert result.status is ResultStatus.OK
     assert result.case_reasons == ()
     assert result.structured_validity.valid is True
-    assert result.recall_at_1 == pytest.approx(1 / 3)
+    # The single top-ranked transcript chunk covers two relevant transcript
+    # references, so Recall@1 is 2/3 (denominator is 3 relevant evidence refs).
+    assert result.recall_at_1 == pytest.approx(2 / 3)
     assert result.recall_at_5 == pytest.approx(1.0)
     assert result.recall_at_10 == pytest.approx(1.0)
     assert result.citation_correct_rate == pytest.approx(1.0)

@@ -1,7 +1,7 @@
 {
   "name": "karnam",
   "version": "v1",
-  "sha256": "058be795aa52009d8cebcd614e40a6aa466db9857857c60e1f9c78c612bd12a6",
+  "sha256": "65b872400a2277dcfae4d9b93a7ec059da9fbdb3bcfc5a8c818ed55ba63ec29b",
   "case_count": 60,
   "language_counts": {
     "en": 30,
