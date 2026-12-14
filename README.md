@@ -9,8 +9,9 @@ Privacy-first LegalTech platform for analyzing legal meeting outputs using local
 - **Privacy-first**: 100% local AI inference — no cloud AI APIs
 - **Modular monolith**: Clean Architecture with domain boundaries
 - **RAG pipeline**: Qdrant vector retrieval with structure-aware chunking and local Ollama embeddings
+- **LLM/RAG evaluation:** LexEval CI with a 60-case synthetic English/German benchmark, deterministic retrieval/citation metrics, prompt-injection testing, and offline replay quality gates
 - **AI-assisted redlining**: Human-in-the-loop clause comparison with evidence citations
-- **Production-ready**: FastAPI, PostgreSQL, Docker, comprehensive testing
+- **Application stack:** FastAPI, PostgreSQL, Docker, and comprehensive automated testing
 - **Traceability & auditability**: audit event system with request IDs and timing middleware
 - **Compliance**: domain invariant validation and explicit state transitions
 
@@ -23,6 +24,7 @@ Privacy-first LegalTech platform for analyzing legal meeting outputs using local
 - 🔐 No tokens or logins for daily use — actions are attributed to the matter owner and stamped into a tamper-evident, hash-chained audit trail
 - 📄 Download the result as a professional PDF report (analysis + redline review)
 - 📖 Download the extracted text of any indexed corpus document
+- 🧪 Evaluate retrieval, citation integrity/support, structured outputs, and prompt-injection robustness with LexEval CI
 
 ## Quick Start
 
@@ -48,11 +50,23 @@ docker compose up -d postgres qdrant redis minio
 # Pull required Ollama models
 ollama pull llama3
 ollama pull nomic-embed-text
+```
 
-# Create virtual environment
-python -m venv .venv
-source .venv/bin/activate  # or .venv\Scripts\activate on Windows
+**Windows:**
 
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+```
+
+**Linux/macOS:**
+
+```bash
+python3.12 -m venv .venv
+source .venv/bin/activate
+```
+
+```bash
 # Install dependencies
 pip install -e ".[dev]"
 
@@ -97,6 +111,9 @@ Without `matter_id`, `/analyze` runs without corpus retrieval. If the
 embedding model or vector index is unavailable, retrieval degrades to empty
 evidence and the analysis still completes.
 
+LexEval commands, metric definitions, replay/live modes, quality gates, history,
+and limitations are documented in [docs/lexeval.md](docs/lexeval.md).
+
 ## Development
 
 ```bash
@@ -116,7 +133,7 @@ pytest
 pytest --cov=app --cov-report=term-missing
 ```
 
-Test suite: 287 tests passing, CI-verified on GitHub Actions.
+Test suite: 449 tests passing, CI-verified on GitHub Actions, plus deterministic LexEval replay regression checks.
 
 ## License
 
